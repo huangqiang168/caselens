@@ -153,6 +153,17 @@ body {
   border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; max-height: 70vh; overflow: auto;
 }
 .empty { color: var(--muted); padding: 20px; text-align: center; }
+.rag-tip { margin: 0 0 12px; font-size: 12px; color: var(--muted); }
+.rag-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.rag-form .input { flex: 1; min-width: 220px; }
+.rag-select { flex: 0 0 170px; }
+.rag-check { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.rag-history { margin-top: 16px; }
+.rag-qa { border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; background: #fafcff; }
+.rag-q { font-weight: 500; margin-bottom: 8px; }
+.rag-a { white-space: pre-wrap; font-size: 13px; color: #334155; }
+.rag-cites { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+.rag-cite { font-size: 11px; padding: 3px 8px; border-radius: 6px; background: var(--info-soft); color: var(--info); border: 1px solid #99f6e4; }
 
 .modal { position: fixed; inset: 0; background: rgba(15, 23, 42, .45); display: grid; place-items: center; z-index: 50; padding: 20px; }
 .hidden { display: none !important; }

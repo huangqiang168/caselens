@@ -1,6 +1,7 @@
 /* CaseLens 前端：纯原生 JS，无框架、无 CDN，离线可用 */
 let currentResult = null;
 let currentCaseId = "";
+let lastCustomPayload = null;
 
 const $ = (sel) => document.querySelector(sel);
 const LEVEL_TEXT = { high: "高优先级", medium: "中优先级", info: "提示" };
@@ -161,6 +162,7 @@ function renderReport(result) {
 
 function showResult(result, cases) {
   currentResult = result;
+  $("#rag-history").innerHTML = "";
   if (cases) renderCases(cases);
   renderOverview(result);
   renderIssues(result);
@@ -265,6 +267,7 @@ $("#btn-submit").onclick = async () => {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "审阅失败");
     currentCaseId = "";
+    lastCustomPayload = { title: $("#paste-title").value.trim() || "临时文本审阅", files };
     showResult(data.result, data.cases);
     closeModal();
     toast("审阅完成");
@@ -281,6 +284,47 @@ function activateTab(name) {
   target.classList.add("active");
   $(`#panel-${name}`).classList.add("active");
 }
+
+/* ---------- RAG 问答 ---------- */
+function renderRagAnswer(answer) {
+  const box = document.createElement("div");
+  box.className = "rag-qa";
+  const cites = (answer.citations || []).map((c) =>
+    `<span class="rag-cite">${esc(c.source)} · 相关度 ${c.score ?? "-"}</span>`).join("");
+  box.innerHTML = `<div class="rag-q">问：${esc(answer.question)}</div>
+    <div class="rag-a">${esc(answer.answer)}</div>
+    <div class="rag-cites">${cites}</div>`;
+  $("#rag-history").prepend(box);
+}
+
+$("#btn-ask").onclick = async () => {
+  const question = $("#rag-question").value.trim();
+  if (!question) return toast("请先输入问题");
+  const payload = {
+    question,
+    mode: $("#rag-mode").value,
+    use_ollama: $("#rag-ollama").checked,
+  };
+  if (currentCaseId) payload.case = currentCaseId;
+  else if (lastCustomPayload) Object.assign(payload, lastCustomPayload);
+  else return toast("请先选择一个示例案卷或上传材料");
+  try {
+    const res = await fetch("/api/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "问答失败");
+    renderRagAnswer(data.answer);
+    $("#rag-question").value = "";
+  } catch (err) {
+    toast(err.message);
+  }
+};
+$("#rag-question").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") $("#btn-ask").click();
+});
 
 document.querySelectorAll(".tab").forEach((tab) => {
   tab.addEventListener("click", () => activateTab(tab.dataset.tab));

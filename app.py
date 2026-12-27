@@ -22,10 +22,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from caselens.analyzer import analyze, analyze_folder
+from caselens.analyzer import analyze, analyze_folder, load_documents
 from caselens.extractor import Document  # noqa: F401  (兼容旧导入)
 from caselens.loaders import OptionalDependencyError, read_bytes_as_text, safe_filename
+from caselens.rag import answer_question
 from caselens.report import to_json, to_markdown
+from caselens.vector import vector_search
 
 BASE_DIR = Path(__file__).resolve().parent
 SAMPLES_DIR = BASE_DIR / "samples"
@@ -136,25 +138,49 @@ class Handler(BaseHTTPRequestHandler):
                               f"{case_id}_report.md")
         self._send(404, b"Not Found", "text/plain; charset=utf-8")
 
+    def _collect_documents(self, payload: dict) -> list[Document]:
+        """从请求体读取材料：可选示例案卷编号，或文件/粘贴内容列表。"""
+        case_id = str(payload.get("case") or "").strip()
+        if case_id:
+            if not SAFE_CASE_ID.match(case_id):
+                raise ValueError("非法的案卷编号")
+            folder = SAMPLES_DIR / case_id
+            if not folder.is_dir():
+                raise ValueError("找不到该示例案卷")
+            return load_documents(folder)
+        docs: list[Document] = []
+        for i, item in enumerate(payload.get("files") or []):
+            name = safe_filename(item.get("name") or f"材料{i + 1}.txt")
+            if item.get("base64"):
+                raw = base64.b64decode(str(item["base64"]))
+                text = read_bytes_as_text(name, raw)
+            else:
+                text = str(item.get("content") or "")
+            docs.append(Document(name=name, text=text))
+        return docs
+
     def do_POST(self) -> None:
-        """接收用户粘贴的文本或上传的文件，即时分析（内存处理，不落盘、不联网）。"""
-        if urlparse(self.path).path != "/api/analyze":
+        """接收粘贴文本、上传文件或问答请求（内存处理，不落盘、不联网）。"""
+        path = urlparse(self.path).path
+        if path not in ("/api/analyze", "/api/ask"):
             return self._send_json({"error": "接口不存在"}, 404)
         try:
             length = int(self.headers.get("Content-Length", "0"))
             payload = json.loads(self.rfile.read(length).decode("utf-8"))
-            files = payload.get("files") or []
-            docs: list[Document] = []
-            for i, item in enumerate(files):
-                name = safe_filename(item.get("name") or f"材料{i + 1}.txt")
-                if item.get("base64"):
-                    raw = base64.b64decode(str(item["base64"]))
-                    text = read_bytes_as_text(name, raw)
-                else:
-                    text = str(item.get("content") or "")
-                docs.append(Document(name=name, text=text))
+            docs = self._collect_documents(payload)
             if not docs or not any(d.text.strip() for d in docs):
-                return self._send_json({"error": "请至少输入一段文本或选择一个文件"}, 400)
+                return self._send_json({"error": "请至少输入一段文本、选择一个文件或指定示例案卷"}, 400)
+            if path == "/api/ask":
+                mode = str(payload.get("mode") or "bm25")
+                search_fn = vector_search if mode == "vector" else None
+                answer = answer_question(
+                    str(payload.get("question") or ""),
+                    docs,
+                    top_k=min(6, max(1, int(payload.get("top_k") or 3))),
+                    use_ollama=bool(payload.get("use_ollama")),
+                    search_fn=search_fn,
+                )
+                return self._send_json({"answer": answer, "cases": list_cases()})
             title = str(payload.get("title") or "临时文本审阅")
             result = analyze(docs, case_id="pasted", case_title=title)
             return self._send_json({"result": result.to_dict(), "cases": list_cases()})
@@ -189,13 +215,34 @@ def start_web(port: int, host: str, open_browser: bool) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="CaseLens · 案卷/文档智能审阅助手")
     parser.add_argument("--cli", action="store_true", help="使用命令行模式生成报告")
-    parser.add_argument("--case", type=str, default=None, help="指定要审阅的案卷目录")
+    parser.add_argument("--ask", type=str, default=None, help="基于材料提问（RAG 问答，回答带出处）")
+    parser.add_argument("--vector", action="store_true", help="问答使用向量检索（需安装 chromadb）")
+    parser.add_argument("--case", type=str, default=None, help="指定要审阅的案卷目录或示例编号")
     parser.add_argument("--port", type=int, default=8765, help="Web 服务端口（默认 8765）")
     parser.add_argument("--host", type=str, default="127.0.0.1", help="监听地址（默认仅本机）")
     parser.add_argument("--no-browser", action="store_true", help="启动时不自动打开浏览器")
     args = parser.parse_args()
 
-    if args.cli:
+    if args.ask:
+        folder = Path(args.case) if args.case else SAMPLES_DIR / "case_001_contract"
+        if not folder.is_dir() and SAFE_CASE_ID.match(args.case or ""):
+            folder = SAMPLES_DIR / args.case
+        docs = load_documents(folder)
+        if not docs:
+            print("该目录下没有可读取的材料。")
+            return
+        try:
+            result = answer_question(
+                args.ask, docs,
+                search_fn=vector_search if args.vector else None,
+            )
+        except OptionalDependencyError as exc:
+            print(exc)
+            return
+        print(f"\n问题：{result['question']}\n")
+        print(result["answer"])
+        print(f"\n出处：{len(result['citations'])} 条 | 检索模式：{result['mode']}")
+    elif args.cli:
         run_cli(args.case)
     else:
         start_web(args.port, args.host, not args.no_browser)

@@ -7,7 +7,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Offline](https://img.shields.io/badge/100%25%20Offline-0d9488.svg)](docs/COMPLIANCE.md)
 [![Core Zero Dependencies](https://img.shields.io/badge/Core%20Deps-0-orange.svg)](requirements.txt)
-[![v0.2](https://img.shields.io/badge/version-0.2.0-2563eb.svg)](docs/ROADMAP.md)
+[![v0.3](https://img.shields.io/badge/version-0.3.0-2563eb.svg)](docs/ROADMAP.md)
 
 **English**: [See English section below](#english)
 
@@ -28,6 +28,7 @@ CaseLens 用可解释的中文规则把这件事自动化：
 | 📄 一键导出 | Markdown 审阅报告 + 结构化 JSON |
 | 🌐 本地 Web 界面 | `python app.py` 打开浏览器即可用，支持粘贴文本或**直接上传文件** |
 | 📥 多格式导入 | `.txt` / `.md` / `.csv` / `.json` / `.docx`（零依赖），`.pdf`（可选 `pypdf`） |
+| 💬 RAG 问答 | 直接问案卷内容，中文 BM25 检索零依赖，回答**必带原文出处**；可选向量检索与本地 Ollama |
 
 **不需要大模型、不需要 API Key、核心不需要 `pip install`**——`.docx` 用 Python 标准库直接解析，规则全部写在 `caselens/extractor.py` 与 `caselens/checks.py` 里，改一行就能扩展。
 
@@ -50,6 +51,7 @@ python app.py
 ```bash
 python app.py --cli
 python app.py --cli --case samples/case_001_contract
+python app.py --ask "合同总额是多少？" --case samples/case_001_contract
 ```
 
 ### 导入自己的材料
@@ -63,6 +65,17 @@ python app.py --cli --case samples/case_001_contract
 > **PDF 是可选项**：需要读取 PDF 时运行 `pip install pypdf`；未安装时程序会给出清晰提示，其它格式照常可用。
 > 扫描件/图片型 PDF 没有文字层，需先做 OCR。文本文件请保存为 UTF-8 编码；单份材料上限 20 MB。
 
+### RAG 问答的可选增强
+
+默认模式使用**中文二元词 + BM25** 检索，零依赖、完全离线，回答为原文摘录并带 `[来源：文件名]`。
+需要更自然的回答或向量检索时：
+
+```bash
+pip install chromadb          # 可选：向量检索后端（本地确定性向量，不下载模型）
+# 本地 Ollama 用户可在网页勾选「本地 Ollama 生成」，默认模型 qwen2.5:7b
+# 可用环境变量 CASEENS_OLLAMA_HOST / CASEENS_OLLAMA_MODEL 调整
+```
+
 ---
 
 ## 🖼️ 界面预览
@@ -75,7 +88,11 @@ python app.py --cli --case samples/case_001_contract
 
 ![CaseLens 关系图谱界面](docs/screenshots/graph.png)
 
-> 也可以直接运行 `python app.py` 体验时间轴、要素清单与文本即时审阅。
+**RAG 问答**：选中案卷后切到「RAG 问答」标签直接提问，每条回答都附原文出处。
+
+![CaseLens RAG 问答界面](docs/screenshots/rag.png)
+
+> 也可以直接运行 `python app.py` 体验时间轴、要素清单、文件上传与文本即时审阅。
 
 ---
 
@@ -86,6 +103,8 @@ caselens/
 ├── app.py                     # 命令行 + 本地 Web 服务入口
 ├── caselens/
 │   ├── loaders.py             # 多格式读取（docx 零依赖 / pdf 可选 pypdf）
+│   ├── rag.py                 # 中文切片、BM25 检索与带出处问答
+│   ├── vector.py              # 可选向量检索（chromadb）
 │   ├── extractor.py           # 脱敏、日期/金额/实体/主题抽取
 │   ├── timeline.py            # 时间轴构建
 │   ├── graph.py               # 关系图谱数据
@@ -128,7 +147,9 @@ caselens/
 - [x] 时间轴、要素清单、关系图谱、疑点规则
 - [x] 本地 Web 界面与粘贴文本即时审阅
 - [x] v0.2：`.docx` 零依赖解析 + `.pdf` 可选读取 + 网页直接上传文件
-- [ ] 可选接入本地 Ollama 模型做摘要与问询
+- [x] v0.3：RAG 问答（中文 BM25 零依赖 + 原文出处 + 可选向量/Ollama）
+- [ ] v0.4：MCP Server 与向量后端完善
+- [ ] v0.5：Agent Skill 封装与场景模板
 - [ ] 自定义规则与词表配置文件
 - [ ] 多语言 / 英文界面
 
