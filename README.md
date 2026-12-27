@@ -7,7 +7,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Offline](https://img.shields.io/badge/100%25%20Offline-0d9488.svg)](docs/COMPLIANCE.md)
 [![Core Zero Dependencies](https://img.shields.io/badge/Core%20Deps-0-orange.svg)](requirements.txt)
-[![v0.4](https://img.shields.io/badge/version-0.4.0-2563eb.svg)](docs/ROADMAP.md)
+[![v0.5](https://img.shields.io/badge/version-0.5.0-2563eb.svg)](docs/ROADMAP.md)
 
 **English**: [See English section below](#english)
 
@@ -30,6 +30,7 @@ CaseLens 用可解释的中文规则把这件事自动化：
 | 📥 多格式导入 | `.txt` / `.md` / `.csv` / `.json` / `.docx`（零依赖），`.pdf`（可选 `pypdf`） |
 | 💬 RAG 问答 | 直接问案卷内容，中文 BM25 检索零依赖，回答**必带原文出处**；可选向量检索与本地 Ollama |
 | 🔌 MCP Server | 零依赖 stdio MCP 服务，WorkBuddy / Claude Code / Cursor 可直接检索案卷、时间轴与疑点 |
+| 🧩 Agent Skill | 内置 `skills/caselens-review`，含 `SKILL.md`、调用脚本与合同/笔录/证据清单模板 |
 
 **不需要大模型、不需要 API Key、核心不需要 `pip install`**——`.docx` 用 Python 标准库直接解析，规则全部写在 `caselens/extractor.py` 与 `caselens/checks.py` 里，改一行就能扩展。
 
@@ -94,6 +95,16 @@ pip install chromadb          # 可选：向量检索后端（本地确定性向
 
 提供 `list_cases`、`get_case_summary`、`get_timeline`、`get_issues`、`search_case`、`ask_case`、`analyze_text` 七个工具。详见 [docs/MCP.md](docs/MCP.md)。
 
+### 作为 Agent Skill 使用
+
+仓库内置 `skills/caselens-review/`（含 `SKILL.md`、`scripts/review.py` 与 `references/scenarios.md`），
+复制到你的技能目录即可让 AI 助手按合规流程调用 CaseLens：
+
+```bash
+python skills/caselens-review/scripts/review.py samples/case_001_contract
+python skills/caselens-review/scripts/review.py samples/case_001_contract --ask "合同总额是多少？"
+```
+
 ---
 
 ## 🖼️ 界面预览
@@ -132,7 +143,8 @@ caselens/
 │   └── report.py              # Markdown / JSON 导出
 ├── web/                       # 原生 HTML/CSS/JS 界面（无 CDN）
 ├── samples/                   # 2 套完全虚构的示例案卷
-├── docs/                      # 合规说明、贡献指南、路线图
+├── skills/caselens-review/    # Agent Skill：SKILL.md + 脚本 + 场景模板
+├── docs/                      # 合规说明、MCP 配置、贡献指南、路线图
 └── tests/                     # 单元测试（python -m unittest）
 ```
 
@@ -168,7 +180,7 @@ caselens/
 - [x] v0.2：`.docx` 零依赖解析 + `.pdf` 可选读取 + 网页直接上传文件
 - [x] v0.3：RAG 问答（中文 BM25 零依赖 + 原文出处 + 可选向量/Ollama）
 - [x] v0.4：零依赖 stdio MCP Server + 可选向量后端 + 客户端配置文档
-- [ ] v0.5：Agent Skill 封装与场景模板
+- [x] v0.5：Agent Skill 封装（`SKILL.md` + 调用脚本 + 合同/笔录/证据清单模板）
 - [ ] 自定义规则与词表配置文件
 - [ ] 多语言 / 英文界面
 

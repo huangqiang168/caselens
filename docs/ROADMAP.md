@@ -29,8 +29,10 @@
 - [x] 客户端配置文档 docs/MCP.md（WorkBuddy / Claude Code / Cursor）
 - [x] 24 项单元测试
 
-## v0.5 · 计划中
-- [ ] Agent Skill 封装（`SKILL.md` + 调用脚本 + 场景模板）
+## v0.5 · 已发布
+- [x] Agent Skill 封装：`skills/caselens-review/SKILL.md` + `scripts/review.py`
+- [x] 场景模板：合同审查、笔录核对、证据与材料清单核对
+- [x] 26 项单元测试全部通过
 
 ## 后续 · 探索中
 - [ ] 自定义规则与词表（`rules.yaml`）
