@@ -1,0 +1,153 @@
+# CaseLens · 案卷/文档智能审阅助手
+
+> 把一堆合同、笔录、公文、凭证丢进来，自动梳理**时间轴、要素清单、关系图谱与待复核疑点**。
+> 纯 Python 标准库、**零依赖、零 API Key、全本地离线**，敏感信息自动脱敏。
+
+[![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Offline](https://img.shields.io/badge/100%25%20Offline-0d9488.svg)](docs/COMPLIANCE.md)
+[![Zero Dependencies](https://img.shields.io/badge/Dependencies-0-orange.svg)](requirements.txt)
+
+**English**: [See English section below](#english)
+
+---
+
+## ✨ 为什么做这个
+
+看卷宗、合同、会议纪要时，最费时间的往往不是"读"，而是**把散在多份材料里的时间、人物、金额、地点对齐，并发现前后矛盾**。
+CaseLens 用可解释的中文规则把这件事自动化：
+
+| 能力 | 说明 |
+| --- | --- |
+| 🕒 时间轴自动生成 | 跨材料抽取日期事件，按时间排序，保留原文出处 |
+| 👤 要素抽取 | 人物、机构、地点、金额、主题标签一键汇总 |
+| 🕸️ 关系图谱 | 基于同句共现生成 SVG 关系图，线条粗细表示关联强度 |
+| ⚠️ 矛盾与疑点提示 | 金额不一致、同日跨城市、时序异常、高频主体、要素缺失 |
+| 🔒 自动脱敏 | 身份证号、手机号、银行卡号在导出前自动打码，原文不出本机 |
+| 📄 一键导出 | Markdown 审阅报告 + 结构化 JSON |
+| 🌐 本地 Web 界面 | `python app.py` 打开浏览器即可用，也能粘贴文本即时审阅 |
+
+**不需要大模型、不需要 API Key、不需要 `pip install`**——规则全部写在 `caselens/extractor.py` 与 `caselens/checks.py` 里，改一行就能扩展。
+
+---
+
+## 🚀 30 秒快速开始
+
+只需要 Python 3.10+（[下载地址](https://www.python.org/downloads/)）：
+
+```bash
+git clone https://github.com/<你的用户名>/caselens.git
+cd caselens
+python app.py
+```
+
+打开浏览器访问 **http://127.0.0.1:8765** 即可看到界面，内置 2 套虚构示例案卷。
+
+命令行模式（批量生成报告到 `output/`）：
+
+```bash
+python app.py --cli
+python app.py --cli --case samples/case_001_contract
+```
+
+换成自己的材料：把 `.txt` / `.md` / `.csv` / `.json` 放进 `samples/你的案卷名/` 再运行即可；
+或者直接在网页里点「粘贴文本即时审阅」，不落盘。
+
+---
+
+## 🖼️ 界面预览
+
+**疑点提示**：按优先级列出疑似矛盾，每条都附原文出处。
+
+![CaseLens 疑点提示界面](docs/screenshots/overview.png)
+
+**关系图谱**：人物 / 机构 / 地点同句共现，线条粗细表示关联强度。
+
+![CaseLens 关系图谱界面](docs/screenshots/graph.png)
+
+> 也可以直接运行 `python app.py` 体验时间轴、要素清单与文本即时审阅。
+
+---
+
+## 📂 项目结构
+
+```text
+caselens/
+├── app.py                     # 命令行 + 本地 Web 服务入口
+├── caselens/
+│   ├── extractor.py           # 脱敏、日期/金额/实体/主题抽取
+│   ├── timeline.py            # 时间轴构建
+│   ├── graph.py               # 关系图谱数据
+│   ├── checks.py              # 可解释的疑点规则
+│   ├── analyzer.py            # 审阅流水线总调度
+│   └── report.py              # Markdown / JSON 导出
+├── web/                       # 原生 HTML/CSS/JS 界面（无 CDN）
+├── samples/                   # 2 套完全虚构的示例案卷
+├── docs/                      # 合规说明、贡献指南、路线图
+└── tests/                     # 单元测试（python -m unittest）
+```
+
+## ⚙️ 审阅流程
+
+```text
+材料输入 → 敏感信息脱敏 → 要素/日期/金额抽取
+        → 时间轴 + 共现图谱 + 规则检查 → 人工复核报告
+```
+
+所有规则都是**提示而非结论**：输出会给出"依据原文"，由人做最终判断。
+
+---
+
+## 🛡️ 合规与边界
+
+本项目定位为**文档整理与人工复核辅助工具**，不是执法系统：
+
+- 仅处理**虚构示例**或**已获授权**的材料，示例数据均为编造姓名与测试号码；
+- 不做人脸识别、声纹识别、身份关联或跨库人肉检索；
+- 不接入任何真实警务/政务/银行系统，不采集、不联网、不上传；
+- 输出仅作线索整理与复核提示，**不构成事实认定、执法建议或法律意见**。
+
+详见 [docs/COMPLIANCE.md](docs/COMPLIANCE.md)。
+
+---
+
+## 🗺️ 路线图
+
+- [x] 零依赖离线运行与自动脱敏
+- [x] 时间轴、要素清单、关系图谱、疑点规则
+- [x] 本地 Web 界面与粘贴文本即时审阅
+- [ ] 可选 `.docx` / `.pdf` 文本提取（渐进式依赖）
+- [ ] 可选接入本地 Ollama 模型做摘要与问询
+- [ ] 自定义规则与词表配置文件
+- [ ] 多语言 / 英文界面
+
+欢迎提 Issue 和 PR，见 [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)。
+
+---
+
+## ⭐ 如果对你有帮助
+
+点个 Star 就是最好的支持，也欢迎把项目分享给做**法务、合规、审计、文档整理**的朋友。
+想一起加规则或做新场景，直接在 Issues 里聊聊。
+
+---
+
+## English
+
+**CaseLens** is a local-first, zero-dependency document review assistant for case files,
+contracts, meeting notes and compliance documents. It extracts a chronological timeline,
+key entities (people / organizations / locations / amounts), a co-occurrence relation graph,
+and explainable consistency warnings (conflicting amounts, same-day cross-city records,
+unusual date order, etc.). Sensitive IDs, phone numbers and bank cards are automatically
+masked before anything is exported. No API key, no cloud, no third-party packages.
+
+```bash
+python app.py            # open http://127.0.0.1:8765
+python app.py --cli      # generate Markdown + JSON reports into output/
+```
+
+> For fictional or authorized materials only. Not a law-enforcement or legal-advice system.
+
+## License
+
+[MIT](LICENSE)

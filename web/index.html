@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CaseLens · 案卷/文档智能审阅助手</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="26" height="26">
+          <circle cx="14" cy="14" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/>
+          <line x1="20" y1="20" x2="28" y2="28" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="M10 14h8M14 10v8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <h1>CaseLens <span class="brand-sub">案卷智审助手</span></h1>
+        <p class="tagline">本地离线 · 自动脱敏 · 规则可解释</p>
+      </div>
+    </div>
+    <div class="badges">
+      <span class="badge">零第三方依赖</span>
+      <span class="badge">数据不出本机</span>
+      <span class="badge badge-accent">仅供虚构 / 授权材料</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="side-section">
+        <div class="side-title">示例案卷</div>
+        <div id="case-list" class="case-list"></div>
+      </div>
+      <div class="side-section">
+        <button id="btn-paste" class="btn btn-primary btn-block">＋ 粘贴文本即时审阅</button>
+      </div>
+      <div class="side-note">
+        <strong>合规提示</strong>
+        <p>本工具仅对虚构示例或已获授权的材料做规则提示，不接入任何真实警务系统，不做人脸识别或身份关联，不构成事实认定或法律意见。</p>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="case-head">
+        <div>
+          <h2 id="case-title">正在加载…</h2>
+          <p id="case-summary" class="summary"></p>
+        </div>
+        <div class="head-actions">
+          <a id="btn-download-md" class="btn btn-ghost" href="#" download>下载 Markdown 报告</a>
+          <button id="btn-download-json" class="btn btn-ghost">下载 JSON</button>
+        </div>
+      </div>
+
+      <section id="stats" class="stats"></section>
+
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="issues">疑点提示</button>
+        <button class="tab" data-tab="timeline">时间轴</button>
+        <button class="tab" data-tab="graph">关系图谱</button>
+        <button class="tab" data-tab="entities">要素清单</button>
+        <button class="tab" data-tab="report">审阅报告</button>
+      </nav>
+
+      <section class="panel active" id="panel-issues"></section>
+      <section class="panel" id="panel-timeline"></section>
+      <section class="panel" id="panel-graph"></section>
+      <section class="panel" id="panel-entities"></section>
+      <section class="panel" id="panel-report"></section>
+    </main>
+  </div>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modal-title">粘贴文本即时审阅</h3>
+        <button id="btn-close-modal" class="icon-btn" aria-label="关闭">✕</button>
+      </div>
+      <p class="modal-desc">文本只在你的浏览器与本机服务之间传输，不会写入文件或上传到互联网。</p>
+      <label class="field-label" for="paste-title">审阅标题</label>
+      <input id="paste-title" class="input" type="text" value="临时文本审阅" />
+      <div id="paste-files"></div>
+      <div class="modal-actions">
+        <button id="btn-add-file" class="btn btn-ghost">＋ 添加一份材料</button>
+        <div class="spacer"></div>
+        <button id="btn-cancel" class="btn btn-ghost">取消</button>
+        <button id="btn-submit" class="btn btn-primary">开始审阅</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
