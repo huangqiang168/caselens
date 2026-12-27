@@ -8,6 +8,7 @@ from . import __version__
 from .checks import run_all_checks
 from .extractor import AnalysisResult, Document, extract_entities, mask_sensitive
 from .graph import build_graph
+from .kg import build_kg
 from .loaders import SUPPORTED_SUFFIXES, read_document
 from .timeline import build_timeline
 
@@ -71,9 +72,10 @@ def analyze(documents: list[Document], case_id: str = "untitled", case_title: st
         redactions=redactions,
     )
 
-    # 第三步：时间轴、关系图谱、疑点规则
+    # 第三步：时间轴、关系图谱、语义知识图谱、疑点规则
     result.timeline = build_timeline(clean_docs)
     result.graph = build_graph(result.persons, result.organizations, result.locations, clean_docs)
+    result.kg = build_kg(clean_docs)
     result.issues = run_all_checks(clean_docs, result.to_dict())
 
     high = sum(1 for i in result.issues if i["level"] == "high")
@@ -91,6 +93,9 @@ def analyze(documents: list[Document], case_id: str = "untitled", case_title: st
         "redactions": len(redactions),
         "graph_nodes": len(result.graph["nodes"]),
         "graph_edges": len(result.graph["edges"]),
+        "kg_nodes": len(result.kg["nodes"]),
+        "kg_edges": len(result.kg["edges"]),
+        "kg_relations": len(result.kg["relation_counts"]),
     }
     topic_text = "、".join(result.topics) if result.topics else "未分类"
     result.summary = (

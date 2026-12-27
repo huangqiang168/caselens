@@ -7,7 +7,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Offline](https://img.shields.io/badge/100%25%20Offline-0d9488.svg)](docs/COMPLIANCE.md)
 [![Core Zero Dependencies](https://img.shields.io/badge/Core%20Deps-0-orange.svg)](requirements.txt)
-[![v0.5](https://img.shields.io/badge/version-0.5.0-2563eb.svg)](docs/ROADMAP.md)
+[![v0.6](https://img.shields.io/badge/version-0.6.0-2563eb.svg)](docs/ROADMAP.md)
 
 **English**: [See English section below](#english)
 
@@ -22,7 +22,8 @@ CaseLens 用可解释的中文规则把这件事自动化：
 | --- | --- |
 | 🕒 时间轴自动生成 | 跨材料抽取日期事件，按时间排序，保留原文出处 |
 | 👤 要素抽取 | 人物、机构、地点、金额、主题标签一键汇总 |
-| 🕸️ 关系图谱 | 基于同句共现生成 SVG 关系图，线条粗细表示关联强度 |
+| 🧠 语义知识图谱 | 时间 / 人物 / 公司 / 城市 / 费用五类实体分列展示，每条边带**关系标签与原文依据**，可按类型与关系筛选、点击高亮、导出 SVG |
+| 🕸️ 共现关系图 | 保留旧版同句共现图作为兼容数据（`graph` 字段） |
 | ⚠️ 矛盾与疑点提示 | 金额不一致、同日跨城市、时序异常、高频主体、要素缺失 |
 | 🔒 自动脱敏 | 身份证号、手机号、银行卡号在导出前自动打码，原文不出本机 |
 | 📄 一键导出 | Markdown 审阅报告 + 结构化 JSON |
@@ -93,7 +94,7 @@ pip install chromadb          # 可选：向量检索后端（本地确定性向
 }
 ```
 
-提供 `list_cases`、`get_case_summary`、`get_timeline`、`get_issues`、`search_case`、`ask_case`、`analyze_text` 七个工具。详见 [docs/MCP.md](docs/MCP.md)。
+提供 `list_cases`、`get_case_summary`、`get_timeline`、`get_issues`、`get_kg`、`search_case`、`ask_case`、`analyze_text` 八个工具；其中 `get_kg` 可按实体类型或关系筛选语义图谱。详见 [docs/MCP.md](docs/MCP.md)。
 
 ### 作为 Agent Skill 使用
 
@@ -113,9 +114,9 @@ python skills/caselens-review/scripts/review.py samples/case_001_contract --ask 
 
 ![CaseLens 疑点提示界面](docs/screenshots/overview.png)
 
-**关系图谱**：人物 / 机构 / 地点同句共现，线条粗细表示关联强度。
+**语义图谱**：时间、人物、公司/机构、城市/地点、费用/金额五类实体按列排布，连线标注「签约、付款、合同总额、经办人、到访、交货至」等关系，点击节点即显示关联与原文依据，支持筛选与导出 SVG。
 
-![CaseLens 关系图谱界面](docs/screenshots/graph.png)
+![CaseLens 语义图谱界面](docs/screenshots/kg.png)
 
 **RAG 问答**：选中案卷后切到「RAG 问答」标签直接提问，每条回答都附原文出处。
 
@@ -137,7 +138,8 @@ caselens/
 │   ├── vector.py              # 可选向量检索（chromadb）
 │   ├── extractor.py           # 脱敏、日期/金额/实体/主题抽取
 │   ├── timeline.py            # 时间轴构建
-│   ├── graph.py               # 关系图谱数据
+│   ├── graph.py               # 旧版共现关系图谱数据
+│   ├── kg.py                  # 语义知识图谱（五类实体 + 带标签关系 + 原文依据）
 │   ├── checks.py              # 可解释的疑点规则
 │   ├── analyzer.py            # 审阅流水线总调度
 │   └── report.py              # Markdown / JSON 导出
@@ -152,7 +154,7 @@ caselens/
 
 ```text
 材料输入 → 敏感信息脱敏 → 要素/日期/金额抽取
-        → 时间轴 + 共现图谱 + 规则检查 → 人工复核报告
+        → 时间轴 + 语义知识图谱 + 规则检查 → 人工复核报告
 ```
 
 所有规则都是**提示而非结论**：输出会给出"依据原文"，由人做最终判断。
@@ -181,6 +183,7 @@ caselens/
 - [x] v0.3：RAG 问答（中文 BM25 零依赖 + 原文出处 + 可选向量/Ollama）
 - [x] v0.4：零依赖 stdio MCP Server + 可选向量后端 + 客户端配置文档
 - [x] v0.5：Agent Skill 封装（`SKILL.md` + 调用脚本 + 合同/笔录/证据清单模板）
+- [x] v0.6：语义知识图谱（五类实体 + 关系标签 + 原文依据 + 筛选/高亮/导出 SVG）+ MCP `get_kg`
 - [ ] 自定义规则与词表配置文件
 - [ ] 多语言 / 英文界面
 

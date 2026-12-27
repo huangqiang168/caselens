@@ -187,9 +187,48 @@ body {
 .spacer { flex: 1; }
 .toast { position: fixed; right: 24px; bottom: 24px; background: #1e293b; color: #fff; padding: 10px 16px; border-radius: 9px; font-size: 13px; z-index: 80; }
 
+/* ---------- 语义知识图谱 v0.6 ---------- */
+.kg-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.kg-head h3 { margin: 0 0 4px; }
+.kg-sub { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.6; }
+.kg-tools { display: flex; gap: 8px; flex-wrap: wrap; }
+.kg-select { width: auto; min-width: 138px; font-size: 12px; padding: 6px 8px; }
+.kg-legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin: 14px 0 10px; }
+.kg-legend-tip { color: var(--primary); }
+.kg-body { display: flex; gap: 14px; align-items: flex-start; }
+.kg-canvas { flex: 1; min-width: 0; overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+.kg-detail { flex: 0 0 286px; max-height: 620px; overflow: auto; border: 1px solid var(--border); border-radius: 10px; padding: 14px; background: #fafcff; }
+.kg-detail h4 { margin: 0 0 6px; font-size: 14px; }
+.kg-kind-tag { font-size: 11px; font-weight: 500; color: var(--primary); background: var(--info-soft); padding: 2px 8px; border-radius: 999px; margin-left: 6px; }
+.kg-empty { font-size: 12px; color: var(--muted); line-height: 1.7; }
+.kg-stat { margin-top: 12px; font-size: 11px; color: var(--muted); border-top: 1px dashed var(--border); padding-top: 10px; }
+.kg-col-title { font: 600 12px "Microsoft YaHei", sans-serif; }
+.kg-node-text { font: 12px "Microsoft YaHei", sans-serif; fill: #1e293b; }
+.kg-node { cursor: pointer; }
+.kg-node:hover rect { fill-opacity: .26; }
+.kg-node.active rect { stroke-width: 3; fill-opacity: .3; }
+.kg-edge path { fill: none; stroke: #94a3b8; stroke-width: 1.6; opacity: .6; }
+.kg-elabel { display: none; }
+.kg-elabel.show, .kg-sparse .kg-elabel { display: block; }
+.kg-elabel rect { fill: #fff; stroke: #cbd5e1; }
+.kg-elabel text { font: 10px "Microsoft YaHei", sans-serif; fill: #475569; }
+.kg-detail-list { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.kg-detail-item { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: #fff; }
+.kg-rel-name { font-size: 12.5px; font-weight: 600; }
+.kg-rel-badge { display: inline-block; font-size: 11px; font-weight: 600; color: var(--primary); background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 1px 7px; margin-right: 4px; }
+.kg-evidence { margin-top: 5px; font-size: 11px; color: var(--muted); line-height: 1.6; word-break: break-all; }
+.kg-rel-list { margin-top: 16px; }
+.kg-rel-list h4 { font-size: 13px; margin: 0 0 8px; }
+.kg-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+.kg-table th, .kg-table td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; vertical-align: top; }
+.kg-table th { background: var(--surface-2); color: var(--muted); font-weight: 600; white-space: nowrap; }
+.kg-ev-cell { color: var(--muted); line-height: 1.5; }
+
 @media (max-width: 860px) {
   .topbar { flex-direction: column; gap: 10px; align-items: flex-start; }
   .layout { flex-direction: column; }
   .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
   .main { padding: 18px 16px 40px; }
+  .kg-body { flex-direction: column; }
+  .kg-detail { flex: 1; width: 100%; max-height: 320px; }
 }

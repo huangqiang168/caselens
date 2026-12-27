@@ -68,7 +68,25 @@ def to_markdown(result: AnalysisResult) -> str:
     lines.append("、".join(result.topics) or "无")
     lines.append("")
 
-    lines.extend(["## 五、材料清单", ""])
+    lines.extend(["## 五、语义关系清单（前 30 条）", ""])
+    kg = result.kg or {}
+    lines.append(
+        f"实体 {kg.get('stats', {}).get('nodes', 0)} 个、关系 {kg.get('stats', {}).get('edges', 0)} 条；"
+        f"关系类型：{'、'.join(kg.get('relation_counts', {})) or '无'}。"
+    )
+    lines.append("")
+    for edge in kg.get("edges", [])[:30]:
+        source = edge["source"].split(":", 1)[-1]
+        target = edge["target"].split(":", 1)[-1]
+        evidence = (edge.get("evidence") or [""])[0]
+        lines.append(f"- {source} —[{edge['relation']}]→ {target}；依据：{evidence}")
+    if not kg.get("edges"):
+        lines.append("未抽取到语义关系。")
+    lines.append("")
+    lines.append("> 关系由规则从脱敏文本抽取，需人工复核原文；不代表事实认定。")
+    lines.append("")
+
+    lines.extend(["## 六、材料清单", ""])
     for doc in result.documents:
         lines.append(f"- {doc['name']}（{doc['chars']} 字，脱敏 {doc['redactions']} 处）")
     lines.append("")

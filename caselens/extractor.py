@@ -91,6 +91,7 @@ class AnalysisResult:
     topics: list[dict] = field(default_factory=list)
     timeline: list[dict] = field(default_factory=list)
     graph: dict = field(default_factory=dict)
+    kg: dict = field(default_factory=dict)
     issues: list[dict] = field(default_factory=list)
     redactions: list[dict] = field(default_factory=list)
     stats: dict = field(default_factory=dict)
@@ -109,6 +110,7 @@ class AnalysisResult:
             "topics": self.topics,
             "timeline": self.timeline,
             "graph": self.graph,
+            "kg": self.kg,
             "issues": self.issues,
             "redactions": self.redactions,
             "stats": self.stats,

@@ -82,7 +82,184 @@ function renderTimeline(result) {
       </div>`).join("") + "</div></div>";
 }
 
+/* ---------- 语义知识图谱（v0.6）：按类型分列 + 关系标签 + 原文依据 ---------- */
+const KG_KINDS = ["date", "person", "org", "location", "amount"];
+const KG_COLOR = { date: "#7c3aed", person: "#2563eb", org: "#ea580c", location: "#0d9488", amount: "#db2777" };
+let kgState = { nodes: [], edges: [], kindLabels: {}, kind: "", relation: "", selected: "" };
+
+const kgLabel = (id) => String(id).split(":").slice(1).join(":");
+
 function renderGraph(result) {
+  const kg = result.kg || {};
+  const nodes = kg.nodes || [], edges = kg.edges || [];
+  if (!nodes.length) return renderLegacyGraph(result);
+  kgState = { nodes, edges, kindLabels: kg.kind_labels || {}, kind: "", relation: "", selected: "" };
+  const rels = Object.keys(kg.relation_counts || {});
+  const kindOptions = KG_KINDS.map((k) =>
+    `<option value="${k}">${esc(kgState.kindLabels[k] || k)}</option>`).join("");
+  const relOptions = rels.map((r) =>
+    `<option value="${esc(r)}">${esc(r)}（${kg.relation_counts[r]}）</option>`).join("");
+  $("#panel-graph").innerHTML = `
+    <div class="graph-wrap">
+      <div class="kg-head">
+        <div>
+          <h3>语义知识图谱</h3>
+          <p class="kg-sub">按实体类型分列，每条连线带关系标签与原文依据 · ${nodes.length} 个实体 / ${edges.length} 条关系 / ${rels.length} 类关系</p>
+        </div>
+        <div class="kg-tools">
+          <select id="kg-kind" class="input kg-select"><option value="">全部实体类型</option>${kindOptions}</select>
+          <select id="kg-relation" class="input kg-select"><option value="">全部关系</option>${relOptions}</select>
+          <button id="kg-reset" class="btn btn-ghost">重置</button>
+          <button id="kg-export" class="btn btn-ghost">导出 SVG</button>
+        </div>
+      </div>
+      <div class="kg-legend">
+        ${KG_KINDS.map((k) => `<span><i class="legend-dot" style="background:${KG_COLOR[k]}"></i>${esc(kgState.kindLabels[k] || k)}</span>`).join("")}
+        <span class="kg-legend-tip">点击节点可高亮关联并查看原文出处</span>
+      </div>
+      <div class="kg-body">
+        <div id="kg-canvas" class="kg-canvas"></div>
+        <aside id="kg-detail" class="kg-detail"></aside>
+      </div>
+      <div id="kg-rel-list" class="kg-rel-list"></div>
+    </div>`;
+  $("#kg-kind").onchange = (e) => { kgState.kind = e.target.value; kgState.selected = ""; drawKg(); };
+  $("#kg-relation").onchange = (e) => { kgState.relation = e.target.value; kgState.selected = ""; drawKg(); };
+  $("#kg-reset").onclick = () => {
+    kgState.kind = ""; kgState.relation = ""; kgState.selected = "";
+    $("#kg-kind").value = ""; $("#kg-relation").value = "";
+    drawKg();
+  };
+  $("#kg-export").onclick = exportKgSvg;
+  drawKg();
+}
+
+function kgVisible() {
+  const { edges, nodes, kind, relation, selected } = kgState;
+  let visEdges = edges.filter((e) =>
+    (!relation || e.relation === relation) &&
+    (!kind || e.source.startsWith(kind + ":") || e.target.startsWith(kind + ":")));
+  if (selected) visEdges = visEdges.filter((e) => e.source === selected || e.target === selected);
+  const used = new Set();
+  visEdges.forEach((e) => { used.add(e.source); used.add(e.target); });
+  if (selected) used.add(selected);
+  const visNodes = nodes.filter((n) => used.has(n.id) && (!kind || n.kind === kind));
+  return { visNodes, visEdges };
+}
+
+function drawKg() {
+  const { visNodes, visEdges } = kgVisible();
+  const COL_W = 168, NODE_W = 132, NODE_H = 30, PAD_X = 18, PAD_Y = 46;
+  const width = PAD_X * 2 + KG_KINDS.length * COL_W - (COL_W - NODE_W);
+  const cols = {};
+  KG_KINDS.forEach((k) => { cols[k] = []; });
+  visNodes.forEach((n) => { (cols[n.kind] || (cols[n.kind] = [])).push(n); });
+  const maxCount = Math.max(1, ...KG_KINDS.map((k) => cols[k].length));
+  const rowH = 44;
+  const height = PAD_Y * 2 + maxCount * rowH;
+  const pos = {};
+  KG_KINDS.forEach((k, ci) => {
+    const list = cols[k];
+    const top = (height - list.length * rowH) / 2;
+    list.forEach((n, j) => { pos[n.id] = { x: PAD_X + ci * COL_W, y: top + j * rowH + NODE_H / 2 }; });
+  });
+  const colTitles = KG_KINDS.map((k, ci) =>
+    `<text x="${PAD_X + ci * COL_W + NODE_W / 2}" y="24" text-anchor="middle" class="kg-col-title" fill="${KG_COLOR[k]}">${esc(kgState.kindLabels[k] || k)}（${cols[k].length}）</text>`).join("");
+  const edgeSvg = visEdges.map((e, i) => {
+    const a = pos[e.source], b = pos[e.target];
+    if (!a || !b) return "";
+    const x1 = a.x + NODE_W, y1 = a.y, x2 = b.x, y2 = b.y;
+    const dx = Math.max(40, Math.abs(x2 - x1) * 0.45);
+    const d = `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`;
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    const lw = e.relation.length * 11 + 12;
+    return `<g class="kg-edge">
+      <path d="${d}"><title>${esc(kgLabel(e.source))} —[${esc(e.relation)}]→ ${esc(kgLabel(e.target))}（${e.weight} 次）</title></path>
+      <g class="kg-elabel${i < 18 ? " show" : ""}" transform="translate(${mx - lw / 2},${my - 9})">
+        <rect width="${lw}" height="18" rx="9"/><text x="${lw / 2}" y="13" text-anchor="middle">${esc(e.relation)}</text>
+      </g></g>`;
+  }).join("");
+  const nodeSvg = visNodes.map((n) => {
+    const p = pos[n.id];
+    if (!p) return "";
+    const label = n.label.length > 10 ? n.label.slice(0, 9) + "…" : n.label;
+    return `<g class="kg-node ${kgState.selected === n.id ? "active" : ""}" data-id="${esc(n.id)}">
+      <rect x="${p.x}" y="${p.y - NODE_H / 2}" width="${NODE_W}" height="${NODE_H}" rx="8"
+        fill="${KG_COLOR[n.kind] || "#64748b"}" fill-opacity="0.12" stroke="${KG_COLOR[n.kind] || "#64748b"}" stroke-width="1.6"/>
+      <circle cx="${p.x + 11}" cy="${p.y}" r="3.5" fill="${KG_COLOR[n.kind] || "#64748b"}"/>
+      <text x="${p.x + 20}" y="${p.y + 4}" class="kg-node-text">${esc(label)}</text>
+      <title>${esc(n.label)} · ${esc(kgState.kindLabels[n.kind] || n.kind)} · 出现 ${n.count} 次 · 来源：${esc((n.sources || []).join("、"))}</title>
+    </g>`;
+  }).join("");
+  const sparse = visEdges.length <= 30 || !!kgState.selected;
+  $("#kg-canvas").innerHTML = `<svg id="kg-svg" xmlns="http://www.w3.org/2000/svg" class="${sparse ? "kg-sparse" : ""}"
+    viewBox="0 0 ${width} ${height}" style="width:100%;min-width:${width}px;height:auto;background:#fafcff;border-radius:10px">
+    <rect x="0" y="0" width="${width}" height="${height}" fill="#fafcff"/>
+    ${colTitles}${edgeSvg}${nodeSvg}</svg>`;
+  document.querySelectorAll(".kg-node").forEach((g) => {
+    g.onclick = () => { kgState.selected = kgState.selected === g.dataset.id ? "" : g.dataset.id; drawKg(); };
+  });
+  renderKgDetail(visEdges);
+  renderKgRelList(visEdges);
+}
+
+function renderKgDetail(edges) {
+  if (!kgState.selected) {
+    $("#kg-detail").innerHTML = `<h4>关联关系</h4>
+      <p class="kg-empty">点击左侧任一实体，查看它与哪些人、时间、地点、金额有关联，以及每条关系的原文依据。</p>
+      <div class="kg-stat">当前显示 ${edges.length} 条关系 · 点击节点可聚焦</div>`;
+    return;
+  }
+  const node = kgState.nodes.find((n) => n.id === kgState.selected);
+  const rows = edges.filter((e) => e.source === kgState.selected || e.target === kgState.selected);
+  $("#kg-detail").innerHTML = `<h4>${esc(node ? node.label : kgLabel(kgState.selected))}
+      <span class="kg-kind-tag">${esc(node ? (kgState.kindLabels[node.kind] || node.kind) : "")}</span></h4>
+    <p class="kg-sub">出现 ${node ? node.count : 0} 次 · 来源：${esc(node ? (node.sources || []).join("、") : "")}</p>
+    <div class="kg-detail-list">` + (rows.length ? rows.map((e) => {
+      const other = e.source === kgState.selected ? e.target : e.source;
+      return `<div class="kg-detail-item">
+        <div class="kg-rel-name"><span class="kg-rel-badge">${esc(e.relation)}</span> → ${esc(kgLabel(other))}</div>
+        <div class="kg-evidence">${esc((e.evidence || [])[0] || "")}</div>
+      </div>`;
+    }).join("") : '<p class="kg-empty">当前筛选条件下没有关联关系。</p>') + "</div>";
+}
+
+function renderKgRelList(edges) {
+  const rows = edges.slice(0, 40);
+  $("#kg-rel-list").innerHTML = `<h4>关系清单（显示 ${rows.length} / ${edges.length} 条，每条含原文依据）</h4>
+    <table class="kg-table"><thead><tr><th>主体</th><th>关系</th><th>对象</th><th>来源文件</th><th>原文依据</th></tr></thead><tbody>` +
+    rows.map((e) => {
+      const ev = (e.evidence || [])[0] || "";
+      const m = /^\[([^\]]+)\]\s*(.*)$/.exec(ev);
+      return `<tr><td>${esc(kgLabel(e.source))}</td><td><span class="kg-rel-badge">${esc(e.relation)}</span></td>
+        <td>${esc(kgLabel(e.target))}</td><td>${esc(m ? m[1] : "")}</td><td class="kg-ev-cell">${esc(m ? m[2] : ev)}</td></tr>`;
+    }).join("") + "</tbody></table>";
+}
+
+function exportKgSvg() {
+  const svg = $("#kg-svg");
+  if (!svg) return;
+  const clone = svg.cloneNode(true);
+  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  const style = document.createElementNS("http://www.w3.org/2000/svg", "style");
+  style.textContent = ".kg-col-title{font:600 12px sans-serif}.kg-node-text{font:12px sans-serif;fill:#1e293b}" +
+    ".kg-edge path{fill:none;stroke:#94a3b8;stroke-width:1.6;opacity:.7}" +
+    ".kg-elabel{display:none}.kg-elabel.show,.kg-sparse .kg-elabel{display:block}" +
+    ".kg-elabel rect{fill:#fff;stroke:#cbd5e1}.kg-elabel text{font:10px sans-serif;fill:#475569}" +
+    ".kg-node.active rect{stroke-width:3}";
+  clone.insertBefore(style, clone.firstChild);
+  const blob = new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n', new XMLSerializer().serializeToString(clone)],
+    { type: "image/svg+xml;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${currentResult ? currentResult.case_id : "caselens"}_kg.svg`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast("已导出语义图谱 SVG");
+}
+
+/* 兼容：若后端未返回 kg 字段，退回旧版共现图 */
+function renderLegacyGraph(result) {
   const { nodes = [], edges = [] } = result.graph || {};
   if (!nodes.length) {
     $("#panel-graph").innerHTML = '<div class="card empty">未识别到可绘制的关系实体。</div>';
@@ -99,28 +276,18 @@ function renderGraph(result) {
     const a = pos[e.source], b = pos[e.target];
     if (!a || !b) return "";
     return `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}"
-      stroke="#cbd5e1" stroke-width="${Math.min(5, 1 + e.weight)}" opacity="0.85">
-      <title>${esc(e.source)} ↔ ${esc(e.target)}：共现 ${e.weight} 次</title></line>`;
+      stroke="#cbd5e1" stroke-width="${Math.min(5, 1 + e.weight)}" opacity="0.85"/>`;
   }).join("");
   const nodeSvg = nodes.map((n) => {
     const p = pos[n.id];
-    return `<g>
-      <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="9" fill="${color[n.kind] || "#64748b"}" stroke="#fff" stroke-width="2"/>
-      <text x="${p.x.toFixed(1)}" y="${(p.y + 24).toFixed(1)}" text-anchor="middle" font-size="12" fill="#334155">${esc(n.label)}</text>
-    </g>`;
+    return `<g><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="9" fill="${color[n.kind] || "#64748b"}" stroke="#fff" stroke-width="2"/>
+      <text x="${p.x.toFixed(1)}" y="${(p.y + 24).toFixed(1)}" text-anchor="middle" font-size="12" fill="#334155">${esc(n.label)}</text></g>`;
   }).join("");
-  $("#panel-graph").innerHTML = `
-    <div class="graph-wrap">
-      <div class="graph-legend">
-        <span><i class="legend-dot" style="background:#2563eb"></i>人物</span>
-        <span><i class="legend-dot" style="background:#ea580c"></i>机构</span>
-        <span><i class="legend-dot" style="background:#0d9488"></i>地点</span>
-        <span>线条越粗，表示同一句中共同出现次数越多</span>
-      </div>
-      <svg viewBox="0 0 ${width} ${height}" style="width:100%;height:auto;background:#fafcff;border-radius:10px">
-        ${lineSvg}${nodeSvg}
-      </svg>
-    </div>`;
+  $("#panel-graph").innerHTML = `<div class="graph-wrap"><div class="graph-legend">
+      <span><i class="legend-dot" style="background:#2563eb"></i>人物</span>
+      <span><i class="legend-dot" style="background:#ea580c"></i>机构</span>
+      <span><i class="legend-dot" style="background:#0d9488"></i>地点</span></div>
+    <svg viewBox="0 0 ${width} ${height}" style="width:100%;height:auto;background:#fafcff;border-radius:10px">${lineSvg}${nodeSvg}</svg></div>`;
 }
 
 function renderEntities(result) {
@@ -153,6 +320,13 @@ function buildMarkdown(r) {
   out += `机构：${(r.organizations || []).map((p) => p.name).join("、") || "无"}\n\n`;
   out += `地点：${(r.locations || []).map((p) => p.name).join("、") || "无"}\n\n`;
   out += `金额：${(r.amounts || []).map((a) => a.text).join("、") || "无"}\n`;
+  const kg = r.kg || {};
+  out += `\n\n## 五、语义关系清单（前 30 条）\n\n`;
+  out += `实体 ${(kg.stats || {}).nodes || 0} 个、关系 ${(kg.stats || {}).edges || 0} 条；` +
+    `关系类型：${Object.keys(kg.relation_counts || {}).join("、") || "无"}\n\n`;
+  out += (kg.edges || []).slice(0, 30).map((e) =>
+    `- ${kgLabel(e.source)} —[${e.relation}]→ ${kgLabel(e.target)}；依据：${(e.evidence || [])[0] || ""}`).join("\n") || "无";
+  out += `\n\n> 图谱数据基于脱敏后的文本，关系为规则抽取结果，需人工复核原文。\n`;
   return out;
 }
 

@@ -41,6 +41,7 @@ macOS / Linux 如默认命令是 `python3`，把 `command` 改成 `python3`。�
 | `get_case_summary` | 审阅案卷，返回统计、摘要、要素与疑点 |
 | `get_timeline` | 获取跨材料时间轴 |
 | `get_issues` | 获取疑点与待复核事项（含原文依据） |
+| `get_kg` | 获取语义知识图谱（五类实体 + 带标签关系 + 原文依据），支持 `kind` / `relation` / `limit` 筛选 |
 | `search_case` | 检索相关原文片段，支持 `bm25` / `vector` |
 | `ask_case` | RAG 问答，回答必带原文出处 |
 | `analyze_text` | 直接分析粘贴的多份文本，不落盘 |
@@ -50,6 +51,7 @@ macOS / Linux 如默认命令是 `python3`，把 `command` 改成 `python3`。�
 - 「列出 CaseLens 里的案卷，然后告诉我 case_001_contract 有哪些需要复核的疑点」
 - 「用 ask_case 查一下：合同总额是多少？把出处列出来」
 - 「把这段合同文本传给 analyze_text，帮我生成时间轴」
+- 「用 get_kg 看 case_001_contract 里和金额有关的关系，并列出原文依据」
 
 ## 4. 安全边界
 

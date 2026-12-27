@@ -57,6 +57,21 @@ TOOLS = [
         },
     },
     {
+        "name": "get_kg",
+        "description": "获取语义知识图谱：时间/人物/公司/地点/金额五类实体，带关系标签与原文依据",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "case": {"type": "string"},
+                "kind": {"type": "string", "enum": ["date", "person", "org", "location", "amount"],
+                         "description": "可选：只返回与该类型实体相关的边"},
+                "relation": {"type": "string", "description": "可选：只返回指定关系，如 合同总额、付款、到访"},
+                "limit": {"type": "integer", "default": 40, "description": "最多返回的边数"},
+            },
+            "required": ["case"],
+        },
+    },
+    {
         "name": "search_case",
         "description": "在案卷中检索相关原文片段（默认 BM25，可选 vector）",
         "inputSchema": {
@@ -145,6 +160,29 @@ def dispatch(name: str, args: dict) -> dict:
     if name == "get_issues":
         result = analyze_folder(_case_folder(args.get("case", "")))
         return {"case": result.case_id, "issues": result.issues}
+
+    if name == "get_kg":
+        result = analyze_folder(_case_folder(args.get("case", "")))
+        kg = result.kg
+        edges = kg["edges"]
+        kind = str(args.get("kind") or "")
+        relation = str(args.get("relation") or "")
+        if kind:
+            edges = [e for e in edges if e["source"].startswith(kind + ":") or e["target"].startswith(kind + ":")]
+        if relation:
+            edges = [e for e in edges if e["relation"] == relation]
+        limit = min(120, max(1, int(args.get("limit") or 40)))
+        edges = edges[:limit]
+        used = {e["source"] for e in edges} | {e["target"] for e in edges}
+        return {
+            "case": result.case_id,
+            "stats": kg["stats"],
+            "relation_counts": kg["relation_counts"],
+            "kind_labels": kg["kind_labels"],
+            "nodes": [n for n in kg["nodes"] if n["id"] in used],
+            "edges": edges,
+            "note": "每条边的 evidence 为来源文件与原文依据；实体与原文均已脱敏",
+        }
 
     if name in ("search_case", "ask_case"):
         docs = load_documents(_case_folder(args.get("case", "")))
