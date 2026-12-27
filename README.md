@@ -36,7 +36,7 @@ CaseLens 用可解释的中文规则把这件事自动化：
 只需要 Python 3.10+（[下载地址](https://www.python.org/downloads/)）：
 
 ```bash
-git clone https://github.com/<你的用户名>/caselens.git
+git clone https://github.com/huangqiang168/caselens.git
 cd caselens
 python app.py
 ```
