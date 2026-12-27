@@ -22,9 +22,12 @@
 - [x] 网页问答面板 + `/api/ask` + CLI `--ask`
 - [x] 17 项单元测试
 
-## v0.4 · 计划中
-- [ ] 零依赖 stdio MCP Server，暴露案卷检索/时间轴/疑点工具
-- [ ] MCP 客户端配置示例（WorkBuddy / Claude Code / Cursor）
+## v0.4 · 已发布
+- [x] 零依赖 stdio MCP Server（initialize / tools/list / tools/call）
+- [x] 7 个工具：list_cases / get_case_summary / get_timeline / get_issues / search_case / ask_case / analyze_text
+- [x] 案卷编号白名单校验防止路径穿越，输出脱敏
+- [x] 客户端配置文档 docs/MCP.md（WorkBuddy / Claude Code / Cursor）
+- [x] 24 项单元测试
 
 ## v0.5 · 计划中
 - [ ] Agent Skill 封装（`SKILL.md` + 调用脚本 + 场景模板）
