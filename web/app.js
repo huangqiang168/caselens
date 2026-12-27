@@ -191,16 +191,31 @@ async function loadCase(caseId) {
 }
 
 /* ---------- 粘贴文本审阅弹窗 ---------- */
-function addFileBlock(name = "", content = "") {
+function addFileBlock(name = "", content = "", base64 = "", size = 0) {
   const idx = document.querySelectorAll(".file-block").length + 1;
   const div = document.createElement("div");
   div.className = "file-block";
+  if (base64) div.dataset.base64 = base64;
+  const body = base64
+    ? `<div class="uploaded-note">已选择文件：${esc(name)}（${(size / 1024).toFixed(1)} KB），审阅时自动提取文字</div>`
+    : `<label class="field-label" style="margin-top:8px">材料内容</label>
+       <textarea class="textarea file-content" placeholder="粘贴虚构或已授权的文本，例如：2026年3月10日，甲方与乙方签订…">${esc(content)}</textarea>`;
   div.innerHTML = `
     <label class="field-label">材料 ${idx} 名称</label>
     <input class="input file-name" type="text" value="${esc(name || `粘贴材料${idx}.txt`)}" />
-    <label class="field-label" style="margin-top:8px">材料内容</label>
-    <textarea class="textarea file-content" placeholder="粘贴虚构或已授权的文本，例如：2026年3月10日，甲方与乙方签订…">${esc(content)}</textarea>`;
+    ${body}
+    <button type="button" class="remove-block">移除这份材料</button>`;
+  div.querySelector(".remove-block").onclick = () => div.remove();
   $("#paste-files").appendChild(div);
+}
+
+function readFileAsBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+    reader.onerror = () => reject(new Error("读取文件失败：" + file.name));
+    reader.readAsDataURL(file);
+  });
 }
 
 function openModal() { $("#modal").classList.remove("hidden"); }
@@ -212,16 +227,35 @@ $("#btn-paste").onclick = () => {
   openModal();
 };
 $("#btn-add-file").onclick = () => addFileBlock();
+$("#file-upload").addEventListener("change", async (e) => {
+  const files = [...e.target.files];
+  for (const file of files) {
+    if (file.size > 20 * 1024 * 1024) {
+      toast("单份文件不能超过 20 MB：" + file.name);
+      continue;
+    }
+    try {
+      const b64 = await readFileAsBase64(file);
+      addFileBlock(file.name, "", b64, file.size);
+    } catch (err) {
+      toast(err.message);
+    }
+  }
+  e.target.value = "";
+  if (files.length) $("#upload-hint").textContent = `已添加 ${files.length} 个文件`;
+});
 $("#btn-close-modal").onclick = closeModal;
 $("#btn-cancel").onclick = closeModal;
 $("#modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeModal(); });
 
 $("#btn-submit").onclick = async () => {
-  const files = [...document.querySelectorAll(".file-block")].map((b) => ({
-    name: b.querySelector(".file-name").value.trim(),
-    content: b.querySelector(".file-content").value.trim(),
-  })).filter((f) => f.content);
-  if (!files.length) return toast("请至少输入一段文本");
+  const files = [...document.querySelectorAll(".file-block")].map((b) =>
+    b.dataset.base64
+      ? { name: b.querySelector(".file-name").value.trim(), base64: b.dataset.base64 }
+      : { name: b.querySelector(".file-name").value.trim(),
+          content: (b.querySelector(".file-content")?.value || "").trim() }
+  ).filter((f) => f.base64 || f.content);
+  if (!files.length) return toast("请至少输入一段文本或选择一个文件");
   try {
     const res = await fetch("/api/analyze", {
       method: "POST",

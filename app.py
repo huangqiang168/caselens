@@ -13,9 +13,10 @@
 from __future__ import annotations
 
 import argparse
+import base64
+import binascii
 import json
 import re
-import sys
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -23,6 +24,7 @@ from urllib.parse import parse_qs, urlparse
 
 from caselens.analyzer import analyze, analyze_folder
 from caselens.extractor import Document  # noqa: F401  (兼容旧导入)
+from caselens.loaders import OptionalDependencyError, read_bytes_as_text, safe_filename
 from caselens.report import to_json, to_markdown
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -135,23 +137,31 @@ class Handler(BaseHTTPRequestHandler):
         self._send(404, b"Not Found", "text/plain; charset=utf-8")
 
     def do_POST(self) -> None:
-        """接收用户粘贴的文本，即时分析（不落盘、不联网）。"""
+        """接收用户粘贴的文本或上传的文件，即时分析（内存处理，不落盘、不联网）。"""
         if urlparse(self.path).path != "/api/analyze":
             return self._send_json({"error": "接口不存在"}, 404)
         try:
             length = int(self.headers.get("Content-Length", "0"))
             payload = json.loads(self.rfile.read(length).decode("utf-8"))
             files = payload.get("files") or []
-            docs = [
-                Document(name=str(item.get("name") or f"材料{i + 1}.txt"),
-                         text=str(item.get("content") or ""))
-                for i, item in enumerate(files)
-            ]
+            docs: list[Document] = []
+            for i, item in enumerate(files):
+                name = safe_filename(item.get("name") or f"材料{i + 1}.txt")
+                if item.get("base64"):
+                    raw = base64.b64decode(str(item["base64"]))
+                    text = read_bytes_as_text(name, raw)
+                else:
+                    text = str(item.get("content") or "")
+                docs.append(Document(name=name, text=text))
             if not docs or not any(d.text.strip() for d in docs):
-                return self._send_json({"error": "请至少输入一段文本"}, 400)
+                return self._send_json({"error": "请至少输入一段文本或选择一个文件"}, 400)
             title = str(payload.get("title") or "临时文本审阅")
             result = analyze(docs, case_id="pasted", case_title=title)
             return self._send_json({"result": result.to_dict(), "cases": list_cases()})
+        except OptionalDependencyError as exc:
+            return self._send_json({"error": str(exc)}, 400)
+        except (ValueError, UnicodeDecodeError, binascii.Error) as exc:
+            return self._send_json({"error": f"文件读取失败：{exc}"}, 400)
         except Exception as exc:  # noqa: BLE001
             return self._send_json({"error": f"解析失败：{exc}"}, 400)
 

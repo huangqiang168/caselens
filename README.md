@@ -6,7 +6,8 @@
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Offline](https://img.shields.io/badge/100%25%20Offline-0d9488.svg)](docs/COMPLIANCE.md)
-[![Zero Dependencies](https://img.shields.io/badge/Dependencies-0-orange.svg)](requirements.txt)
+[![Core Zero Dependencies](https://img.shields.io/badge/Core%20Deps-0-orange.svg)](requirements.txt)
+[![v0.2](https://img.shields.io/badge/version-0.2.0-2563eb.svg)](docs/ROADMAP.md)
 
 **English**: [See English section below](#english)
 
@@ -25,9 +26,10 @@ CaseLens 用可解释的中文规则把这件事自动化：
 | ⚠️ 矛盾与疑点提示 | 金额不一致、同日跨城市、时序异常、高频主体、要素缺失 |
 | 🔒 自动脱敏 | 身份证号、手机号、银行卡号在导出前自动打码，原文不出本机 |
 | 📄 一键导出 | Markdown 审阅报告 + 结构化 JSON |
-| 🌐 本地 Web 界面 | `python app.py` 打开浏览器即可用，也能粘贴文本即时审阅 |
+| 🌐 本地 Web 界面 | `python app.py` 打开浏览器即可用，支持粘贴文本或**直接上传文件** |
+| 📥 多格式导入 | `.txt` / `.md` / `.csv` / `.json` / `.docx`（零依赖），`.pdf`（可选 `pypdf`） |
 
-**不需要大模型、不需要 API Key、不需要 `pip install`**——规则全部写在 `caselens/extractor.py` 与 `caselens/checks.py` 里，改一行就能扩展。
+**不需要大模型、不需要 API Key、核心不需要 `pip install`**——`.docx` 用 Python 标准库直接解析，规则全部写在 `caselens/extractor.py` 与 `caselens/checks.py` 里，改一行就能扩展。
 
 ---
 
@@ -50,8 +52,16 @@ python app.py --cli
 python app.py --cli --case samples/case_001_contract
 ```
 
-换成自己的材料：把 `.txt` / `.md` / `.csv` / `.json` 放进 `samples/你的案卷名/` 再运行即可；
-或者直接在网页里点「粘贴文本即时审阅」，不落盘。
+### 导入自己的材料
+
+| 方式 | 操作 | 支持的格式 |
+| --- | --- | --- |
+| 文件夹批量导入 | 在 `samples/` 下新建文件夹，把材料放进去，刷新网页后点左侧案卷名 | `.txt` `.md` `.csv` `.json` `.docx` `.pdf` |
+| 网页上传 | 点「粘贴文本 / 上传文件审阅」→「选择本地文件（可多选）」 | 同上，内存解析不落盘 |
+| 直接粘贴 | 在同一个弹窗里粘贴文字，可添加多份材料 | 任意文本 |
+
+> **PDF 是可选项**：需要读取 PDF 时运行 `pip install pypdf`；未安装时程序会给出清晰提示，其它格式照常可用。
+> 扫描件/图片型 PDF 没有文字层，需先做 OCR。文本文件请保存为 UTF-8 编码；单份材料上限 20 MB。
 
 ---
 
@@ -75,6 +85,7 @@ python app.py --cli --case samples/case_001_contract
 caselens/
 ├── app.py                     # 命令行 + 本地 Web 服务入口
 ├── caselens/
+│   ├── loaders.py             # 多格式读取（docx 零依赖 / pdf 可选 pypdf）
 │   ├── extractor.py           # 脱敏、日期/金额/实体/主题抽取
 │   ├── timeline.py            # 时间轴构建
 │   ├── graph.py               # 关系图谱数据
@@ -116,7 +127,7 @@ caselens/
 - [x] 零依赖离线运行与自动脱敏
 - [x] 时间轴、要素清单、关系图谱、疑点规则
 - [x] 本地 Web 界面与粘贴文本即时审阅
-- [ ] 可选 `.docx` / `.pdf` 文本提取（渐进式依赖）
+- [x] v0.2：`.docx` 零依赖解析 + `.pdf` 可选读取 + 网页直接上传文件
 - [ ] 可选接入本地 Ollama 模型做摘要与问询
 - [ ] 自定义规则与词表配置文件
 - [ ] 多语言 / 英文界面
@@ -134,8 +145,9 @@ caselens/
 
 ## English
 
-**CaseLens** is a local-first, zero-dependency document review assistant for case files,
-contracts, meeting notes and compliance documents. It extracts a chronological timeline,
+**CaseLens** is a local-first, core-zero-dependency document review assistant for case files,
+contracts, meeting notes and compliance documents. It reads `.txt`, `.md`, `.csv`, `.json`,
+`.docx` (stdlib, no extras) and optionally `.pdf` (`pip install pypdf`). It extracts a chronological timeline,
 key entities (people / organizations / locations / amounts), a co-occurrence relation graph,
 and explainable consistency warnings (conflicting amounts, same-day cross-city records,
 unusual date order, etc.). Sensitive IDs, phone numbers and bank cards are automatically

@@ -35,7 +35,7 @@
         <div id="case-list" class="case-list"></div>
       </div>
       <div class="side-section">
-        <button id="btn-paste" class="btn btn-primary btn-block">＋ 粘贴文本即时审阅</button>
+        <button id="btn-paste" class="btn btn-primary btn-block">＋ 粘贴文本 / 上传文件审阅</button>
       </div>
       <div class="side-note">
         <strong>合规提示</strong>
@@ -79,12 +79,17 @@
         <h3 id="modal-title">粘贴文本即时审阅</h3>
         <button id="btn-close-modal" class="icon-btn" aria-label="关闭">✕</button>
       </div>
-      <p class="modal-desc">文本只在你的浏览器与本机服务之间传输，不会写入文件或上传到互联网。</p>
+      <p class="modal-desc">支持 .txt / .md / .csv / .json / .docx / .pdf（PDF 需安装 pypdf）。文件只在浏览器与本机服务之间处理，不落盘、不联网。</p>
       <label class="field-label" for="paste-title">审阅标题</label>
       <input id="paste-title" class="input" type="text" value="临时文本审阅" />
+      <div class="upload-bar">
+        <label class="btn btn-ghost" for="file-upload">选择本地文件（可多选）</label>
+        <input id="file-upload" type="file" multiple accept=".txt,.md,.csv,.json,.docx,.pdf" class="hidden" />
+        <span id="upload-hint" class="upload-hint">也可直接在下方粘贴文字</span>
+      </div>
       <div id="paste-files"></div>
       <div class="modal-actions">
-        <button id="btn-add-file" class="btn btn-ghost">＋ 添加一份材料</button>
+        <button id="btn-add-file" class="btn btn-ghost">＋ 添加一份粘贴材料</button>
         <div class="spacer"></div>
         <button id="btn-cancel" class="btn btn-ghost">取消</button>
         <button id="btn-submit" class="btn btn-primary">开始审阅</button>

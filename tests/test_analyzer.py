@@ -40,10 +40,11 @@ class TestExtractor(unittest.TestCase):
 class TestAnalyzer(unittest.TestCase):
     def test_sample_contract(self):
         result = analyze_folder(SAMPLES / "case_001_contract")
-        self.assertEqual(result.stats["documents"], 3)
+        self.assertEqual(result.stats["documents"], 4)
         self.assertGreater(result.stats["events"], 5)
         self.assertGreater(result.stats["high_issues"], 0)
         self.assertGreater(result.stats["redactions"], 0)
+        self.assertTrue(any(d["name"].endswith(".docx") for d in result.documents))
         titles = [issue["title"] for issue in result.issues]
         self.assertTrue(any("合同总额" in t for t in titles))
         self.assertTrue(any("跨城市" in t for t in titles))

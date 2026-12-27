@@ -8,20 +8,19 @@ from . import __version__
 from .checks import run_all_checks
 from .extractor import AnalysisResult, Document, extract_entities, mask_sensitive
 from .graph import build_graph
+from .loaders import SUPPORTED_SUFFIXES, read_document
 from .timeline import build_timeline
-
-SUPPORTED_SUFFIXES = {".txt", ".md", ".csv", ".json"}
 
 
 def load_documents(folder: str | Path) -> list[Document]:
-    """读取一个案例文件夹下所有受支持的文本文件（按文件名排序）。"""
+    """读取一个案例文件夹下所有受支持的材料（按文件名排序）。"""
     folder = Path(folder)
     if not folder.is_dir():
         raise FileNotFoundError(f"找不到案卷目录：{folder}")
     docs: list[Document] = []
     for path in sorted(folder.rglob("*")):
         if path.is_file() and path.suffix.lower() in SUPPORTED_SUFFIXES:
-            text = path.read_text(encoding="utf-8", errors="replace")
+            text = read_document(path)
             docs.append(Document(name=str(path.relative_to(folder)).replace("\\", "/"), text=text))
     return docs
 

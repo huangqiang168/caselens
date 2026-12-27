@@ -1,4 +1,4 @@
 # CaseLens 核心功能零第三方依赖，仅需 Python 3.10+。
-# 以下为未来可选扩展的预留依赖，目前无需安装即可运行。
-# python-docx>=1.1.0
+# .docx 由标准库直接解析，无需安装；只有在需要读取 .pdf 时才安装：
+#   pip install pypdf
 # pypdf>=4.0.0
