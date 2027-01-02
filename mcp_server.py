@@ -13,6 +13,12 @@ import re
 import sys
 from pathlib import Path
 
+# MCP stdio 统一使用 UTF-8，避免 Windows 默认编码破坏中文 JSON-RPC
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
 from caselens import __version__
 from caselens.analyzer import analyze, analyze_folder, load_documents
 from caselens.loaders import OptionalDependencyError

@@ -1,0 +1,43 @@
+CaseLens · 案卷/文档智能审阅助手（v0.7.0）
+========================================
+
+【使用前必读】
+本工具仅供虚构示例或已获明确授权的材料使用；全部在本机离线运行，不联网、不上传。
+会自动脱敏身份证号/手机号/银行卡号，但输出仅供人工复核，不构成事实认定或法律意见。
+
+【三步启动（Windows 新手）】
+1. 安装 Python 3.10 或更高版本：https://www.python.org/downloads/
+   安装时务必勾选 "Add Python to PATH"。
+2. 解压本压缩包（建议放到不含中文和空格的路径，例如 D:\caselens）。
+3. 双击 start.bat，浏览器会自动打开 http://127.0.0.1:8765。
+   使用期间不要关闭黑色命令行窗口；关闭它即停止服务。
+
+macOS / Linux：在终端进入解压目录，运行 sh start.sh。
+
+【怎么用】
+- 左侧点示例案卷，自动生成疑点提示、时间轴、语义图谱、要素清单与审阅报告；
+- 点「＋ 粘贴文本 / 上传文件审阅」可上传 .txt / .md / .csv / .json / .docx；
+  读取 .pdf 需先运行 pip install pypdf（扫描版 PDF 没有文字层，需先 OCR）；
+- 「语义图谱」可按时/人/公司/城市/费用筛选，点击节点查看原文依据，可导出 SVG；
+- 「RAG 问答」可直接提问，回答附原文出处。
+
+【导入自己的材料】
+在 samples 目录下新建一个英文或数字命名的文件夹（如 case_003），
+把材料放进去，刷新网页，左侧会出现它，点一下即可审阅。
+文本文件请保存为 UTF-8 编码；单份材料上限 20 MB。
+
+【自定义规则（无需改代码）】
+复制 caselens\rules.json 为 my_rules.json，按需要增删词表，然后：
+  CMD：     set CASEENS_RULES=my_rules.json && start.bat
+  PowerShell：$env:CASEENS_RULES="my_rules.json"; .\start.bat
+
+【常见问题】
+Q：双击 start.bat 提示找不到 Python？
+A：重新安装 Python 并勾选 "Add Python to PATH"，重开命令行再试。
+Q：中文显示乱码？
+A：把材料文件用记事本「另存为」时选择 UTF-8 编码。
+Q：端口被占用？
+A：命令行运行 python app.py --port 8888 换个端口。
+
+更完整的说明见 README.md 与 docs\ 目录。
+项目地址：https://github.com/huangqiang168/caselens

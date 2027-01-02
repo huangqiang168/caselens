@@ -12,6 +12,12 @@ import argparse
 import sys
 from pathlib import Path
 
+# Windows 终端默认可能是 cp1252/GBK，强制 UTF-8 输出避免中文报告崩溃
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT))
 

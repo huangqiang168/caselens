@@ -42,7 +42,15 @@ CaseLens 用可解释的中文规则把这件事自动化：
 
 ## 🚀 30 秒快速开始
 
-只需要 Python 3.10+（[下载地址](https://www.python.org/downloads/)）：
+**不用 Git、不用记命令（Windows 新手推荐）**：
+
+1. 下载 [caselens-0.7.0-source.zip](https://github.com/huangqiang168/caselens/releases/download/v0.7.0/caselens-0.7.0-source.zip) 并解压；
+2. 安装 Python 3.10+（[下载地址](https://www.python.org/downloads/)，安装时**勾选 Add Python to PATH**）；
+3. **双击 `start.bat`** —— 浏览器会自动打开 **http://127.0.0.1:8765**，内置 2 套虚构示例案卷；用完关闭黑窗口即可。
+
+macOS / Linux：解压后运行 `sh start.sh`，同样会自动打开浏览器。
+
+**用 Git 启动**：
 
 ```bash
 git clone https://github.com/huangqiang168/caselens.git
@@ -50,10 +58,7 @@ cd caselens
 python app.py
 ```
 
-打开浏览器访问 **http://127.0.0.1:8765** 即可看到界面，内置 2 套虚构示例案卷。
-
-也可以直接下载 [最新 Release 的源码压缩包](https://github.com/huangqiang168/caselens/releases/latest)，解压后运行 `python app.py`，不用装 Git。
-需要命令行调用时可 `pip install .`（核心依旧零依赖），获得 `caselens` 与 `caselens-mcp` 两个命令；Web 界面仍建议从源码目录运行 `python app.py`。
+需要命令行调用时可 `pip install .`（核心依旧零依赖），获得 `caselens` 与 `caselens-mcp` 两个命令；Web 界面仍建议从源码目录运行 `python app.py` 或双击 `start.bat`。
 
 命令行模式（批量生成报告到 `output/`）：
 

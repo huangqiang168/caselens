@@ -17,10 +17,17 @@ import base64
 import binascii
 import json
 import re
+import sys
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
+
+# Windows 终端默认编码可能是 cp1252/GBK，统一按 UTF-8 输出中文
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 from caselens.analyzer import analyze, analyze_folder, load_documents
 from caselens.extractor import Document  # noqa: F401  (兼容旧导入)
