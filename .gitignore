@@ -17,3 +17,7 @@ Thumbs.db
 
 # WorkBuddy 预览缓存
 *.miora
+
+# 打包构建产物
+build/
+dist/
