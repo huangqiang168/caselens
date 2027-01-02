@@ -8,6 +8,7 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import Any
 
+from .config import load_rules
 from .extractor import (
     AMOUNT_RE,
     DATE_FULL_RE,
@@ -36,7 +37,7 @@ def check_amount_consistency(documents: list[Document]) -> list[dict]:
     snippets: dict[str, list[str]] = defaultdict(list)
     for doc in documents:
         for sentence in split_sentences(doc.text):
-            for label in AMOUNT_LABELS:
+            for label in load_rules()["amount_labels"]:
                 pos = sentence.find(label)
                 if pos < 0:
                     continue
@@ -108,7 +109,7 @@ def check_time_order(documents: list[Document]) -> list[dict]:
             ]
             if not found:
                 continue
-            for event, words in DATE_EVENT_KEYWORDS.items():
+            for event, words in load_rules()["date_event_keywords"].items():
                 if any(w in sentence for w in words):
                     dates_by_event[event].append(found[0])
 
@@ -145,8 +146,9 @@ def check_missing_elements(documents: list[Document], analysis: dict[str, Any]) 
 def check_key_entities(persons: list[dict], organizations: list[dict]) -> list[dict]:
     """列出高频出现的主体，作为重点核查对象。"""
     issues = []
+    threshold = int(load_rules()["high_frequency_threshold"])
     for item in persons + organizations:
-        if item["count"] >= 3:
+        if item["count"] >= threshold:
             issues.append(
                 _issue(
                     "info",

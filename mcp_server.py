@@ -20,7 +20,7 @@ from caselens.rag import BM25Index, answer_question, chunk_documents
 from caselens.vector import vector_search
 
 BASE_DIR = Path(__file__).resolve().parent
-SAMPLES_DIR = BASE_DIR / "samples"
+SAMPLES_DIR = BASE_DIR / "samples" if (BASE_DIR / "samples").is_dir() else Path.cwd() / "samples"
 SAFE_CASE_ID = re.compile(r"^[A-Za-z0-9_-]+$")
 
 TOOLS = [

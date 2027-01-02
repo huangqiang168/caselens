@@ -3,11 +3,13 @@
 > 把一堆合同、笔录、公文、凭证丢进来，自动梳理**时间轴、要素清单、关系图谱与待复核疑点**。
 > 纯 Python 标准库、**零依赖、零 API Key、全本地离线**，敏感信息自动脱敏。
 
+[![CI](https://github.com/huangqiang168/caselens/actions/workflows/ci.yml/badge.svg)](https://github.com/huangqiang168/caselens/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-37%20passed-brightgreen.svg)](tests/)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Offline](https://img.shields.io/badge/100%25%20Offline-0d9488.svg)](docs/COMPLIANCE.md)
 [![Core Zero Dependencies](https://img.shields.io/badge/Core%20Deps-0-orange.svg)](requirements.txt)
-[![v0.6](https://img.shields.io/badge/version-0.6.0-2563eb.svg)](docs/ROADMAP.md)
+[![v0.7](https://img.shields.io/badge/version-0.7.0-2563eb.svg)](docs/ROADMAP.md)
 
 **English**: [See English section below](#english)
 
@@ -31,7 +33,8 @@ CaseLens 用可解释的中文规则把这件事自动化：
 | 📥 多格式导入 | `.txt` / `.md` / `.csv` / `.json` / `.docx`（零依赖），`.pdf`（可选 `pypdf`） |
 | 💬 RAG 问答 | 直接问案卷内容，中文 BM25 检索零依赖，回答**必带原文出处**；可选向量检索与本地 Ollama |
 | 🔌 MCP Server | 零依赖 stdio MCP 服务，WorkBuddy / Claude Code / Cursor 可直接检索案卷、时间轴与疑点 |
-| 🧩 Agent Skill | 内置 `skills/caselens-review`，含 `SKILL.md`、调用脚本与合同/笔录/证据清单模板 |
+| 🧩 Agent Skill | 内置 `skills/caselens-review`，含 `SKILL.md`、调用脚本与合同/笔录/证据清单场景模板 |
+| ⚙️ 自定义规则 | 一份 JSON 即可扩展金额事项词表、时序关键词、主题词典与高频主体阈值，零代码改规则 |
 
 **不需要大模型、不需要 API Key、核心不需要 `pip install`**——`.docx` 用 Python 标准库直接解析，规则全部写在 `caselens/extractor.py` 与 `caselens/checks.py` 里，改一行就能扩展。
 
@@ -48,6 +51,9 @@ python app.py
 ```
 
 打开浏览器访问 **http://127.0.0.1:8765** 即可看到界面，内置 2 套虚构示例案卷。
+
+也可以直接下载 [最新 Release 的源码压缩包](https://github.com/huangqiang168/caselens/releases/latest)，解压后运行 `python app.py`，不用装 Git。
+需要命令行调用时可 `pip install .`（核心依旧零依赖），获得 `caselens` 与 `caselens-mcp` 两个命令；Web 界面仍建议从源码目录运行 `python app.py`。
 
 命令行模式（批量生成报告到 `output/`）：
 
@@ -67,6 +73,20 @@ python app.py --ask "合同总额是多少？" --case samples/case_001_contract
 
 > **PDF 是可选项**：需要读取 PDF 时运行 `pip install pypdf`；未安装时程序会给出清晰提示，其它格式照常可用。
 > 扫描件/图片型 PDF 没有文字层，需先做 OCR。文本文件请保存为 UTF-8 编码；单份材料上限 20 MB。
+
+### 自定义规则与词表（无需改代码）
+
+默认规则模板在 `caselens/rules.json`，复制一份修改后用环境变量 `CASEENS_RULES` 指定即可，Web / CLI / MCP / Skill 全部生效：
+
+```bash
+cp caselens/rules.json my_rules.json
+# 编辑 my_rules.json，例如往 amount_labels 里加「质保金」、往 topics 里加自己的主题词
+CASEENS_RULES=my_rules.json python app.py --cli
+```
+
+Windows PowerShell：`$env:CASEENS_RULES = "my_rules.json"` 后再运行 `python app.py`。
+
+可覆盖四项：`amount_labels`（金额一致性事项词表）、`date_event_keywords`（时序事件词表）、`topics`（主题词典）、`high_frequency_threshold`（高频主体阈值）。只需写想改的字段，其余自动沿用默认值；规则错误或文件缺失会给出清晰提示。
 
 ### RAG 问答的可选增强
 
@@ -132,7 +152,11 @@ python skills/caselens-review/scripts/review.py samples/case_001_contract --ask 
 caselens/
 ├── app.py                     # 命令行 + 本地 Web 服务入口
 ├── mcp_server.py              # 零依赖 stdio MCP Server
+├── pyproject.toml             # pip 安装与命令入口配置
+├── .github/                   # CI（3 系统 × Python 3.10~3.13）与 Issue/PR 模板
 ├── caselens/
+│   ├── config.py              # 自定义规则加载与合并
+│   ├── rules.json             # 可直接复制修改的默认规则模板
 │   ├── loaders.py             # 多格式读取（docx 零依赖 / pdf 可选 pypdf）
 │   ├── rag.py                 # 中文切片、BM25 检索与带出处问答
 │   ├── vector.py              # 可选向量检索（chromadb）
@@ -184,7 +208,8 @@ caselens/
 - [x] v0.4：零依赖 stdio MCP Server + 可选向量后端 + 客户端配置文档
 - [x] v0.5：Agent Skill 封装（`SKILL.md` + 调用脚本 + 合同/笔录/证据清单模板）
 - [x] v0.6：语义知识图谱（五类实体 + 关系标签 + 原文依据 + 筛选/高亮/导出 SVG）+ MCP `get_kg`
-- [ ] 自定义规则与词表配置文件
+- [x] v0.7：自定义规则与词表（`CASEENS_RULES`）+ GitHub Actions CI + `pip install .` + Issue/PR 模板
+- [ ] 报告对比：多份材料版本差异提示
 - [ ] 多语言 / 英文界面
 
 欢迎提 Issue 和 PR，见 [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)。
@@ -202,15 +227,21 @@ caselens/
 
 **CaseLens** is a local-first, core-zero-dependency document review assistant for case files,
 contracts, meeting notes and compliance documents. It reads `.txt`, `.md`, `.csv`, `.json`,
-`.docx` (stdlib, no extras) and optionally `.pdf` (`pip install pypdf`). It extracts a chronological timeline,
-key entities (people / organizations / locations / amounts), a co-occurrence relation graph,
-and explainable consistency warnings (conflicting amounts, same-day cross-city records,
-unusual date order, etc.). Sensitive IDs, phone numbers and bank cards are automatically
-masked before anything is exported. No API key, no cloud, no third-party packages.
+`.docx` (stdlib, no extras) and optionally `.pdf` (`pip install pypdf`).
+
+Features:
+- **Chronological timeline** and entity lists (people / organizations / locations / amounts / topics)
+- **Semantic knowledge graph**: five entity types (date, person, organization, location, amount) in columns, labeled relations (`signed`, `payment`, `contract total`, `visited`, `delivered to`…) with source-file evidence, filters, highlight and SVG export
+- **Explainable checks**: conflicting amounts, same-day cross-city records, unusual date order, high-frequency entities
+- **Offline RAG Q&A** (Chinese BM25 + optional `chromadb` vector backend / local Ollama) with source citations
+- **Zero-dependency MCP server** (8 tools, including `get_kg`) and an installable **Agent Skill**
+- **Custom rules via JSON** (`CASEENS_RULES`) — extend vocabularies and thresholds without code changes
+- Sensitive IDs, phone numbers and bank cards are automatically masked before export; no API key, no cloud, no third-party packages for core features
 
 ```bash
 python app.py            # open http://127.0.0.1:8765
 python app.py --cli      # generate Markdown + JSON reports into output/
+python app.py --ask "合同总额是多少？" --case samples/case_001_contract
 ```
 
 > For fictional or authorized materials only. Not a law-enforcement or legal-advice system.

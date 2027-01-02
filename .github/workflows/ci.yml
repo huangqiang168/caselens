@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python ${{ matrix.python-version }} · ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: 运行全部单元测试
+        run: python -m unittest discover -s tests -v
+      - name: 验证命令行审阅与报告导出
+        run: python app.py --cli --case samples/case_001_contract
+      - name: 验证 MCP stdio 协议
+        run: >
+          python -c "import json, subprocess, sys;
+          m = {'jsonrpc':'2.0','id':1,'method':'tools/list'};
+          p = subprocess.run([sys.executable,'mcp_server.py'],
+          input=json.dumps(m)+'\n', capture_output=True, text=True, check=True);
+          d = json.loads(p.stdout.strip());
+          print('MCP tools:', len(d['result']['tools']))"
+
+  package:
+    name: 安装与命令入口
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 安装并验证命令
+        run: |
+          python -m pip install --quiet .
+          caselens --help
+          python -c "import mcp_server; print('MCP tools:', len(mcp_server.TOOLS))"

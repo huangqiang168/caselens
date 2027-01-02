@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "caselens"
+version = "0.7.0"
+description = "案卷/文档智能审阅助手：本地离线、自动脱敏、零第三方依赖，支持时间轴、语义知识图谱、RAG 问答与 MCP"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [{ name = "huangqiang168" }]
+keywords = ["document-review", "rag", "mcp", "knowledge-graph", "offline", "privacy", "chinese"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Web Environment",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Text Processing :: Markup",
+]
+dependencies = []
+
+[project.optional-dependencies]
+pdf = ["pypdf>=4.0.0"]
+vector = ["chromadb>=0.5.0"]
+
+[project.scripts]
+caselens = "app:main"
+caselens-mcp = "mcp_server:serve"
+
+[project.urls]
+Homepage = "https://github.com/huangqiang168/caselens"
+Repository = "https://github.com/huangqiang168/caselens"
+Releases = "https://github.com/huangqiang168/caselens/releases"
+Documentation = "https://github.com/huangqiang168/caselens/blob/main/README.md"
+
+[tool.setuptools]
+py-modules = ["app", "mcp_server"]
+packages = ["caselens"]
+
+[tool.setuptools.package-data]
+caselens = ["rules.json"]

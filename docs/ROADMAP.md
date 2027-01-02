@@ -42,8 +42,14 @@
 - [x] MCP 新增 `get_kg` 工具（可按 kind / relation / limit 筛选）
 - [x] 32 项单元测试全部通过
 
+## v0.7 · 已发布
+- [x] 自定义规则与词表：`caselens/config.py` + `caselens/rules.json`，通过 `CASEENS_RULES` 覆盖金额标签、时序词表、主题词典与高频阈值
+- [x] GitHub Actions CI：Ubuntu / Windows / macOS × Python 3.10～3.13，全量单测 + CLI + MCP 协议 + 安装验证
+- [x] `pyproject.toml`：支持 `pip install .` 与 `caselens` / `caselens-mcp` 命令入口，可选依赖分组 pdf / vector
+- [x] Issue / PR 模板与 README 徽章、英文特性说明、Release 源码压缩包
+- [x] 37 项单元测试全部通过
+
 ## 后续 · 探索中
-- [ ] 自定义规则与词表（`rules.yaml`）
 - [ ] 报告对比：多份材料版本差异提示
 - [ ] 图谱布局交互（拖拽节点、缩放）
 - [ ] 英文界面与多语言文档

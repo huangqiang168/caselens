@@ -30,9 +30,10 @@ from caselens.report import to_json, to_markdown
 from caselens.vector import vector_search
 
 BASE_DIR = Path(__file__).resolve().parent
-SAMPLES_DIR = BASE_DIR / "samples"
-WEB_DIR = BASE_DIR / "web"
-OUTPUT_DIR = BASE_DIR / "output"
+# pip 安装后模块位于 site-packages，此时回退到当前工作目录查找 samples/web
+SAMPLES_DIR = BASE_DIR / "samples" if (BASE_DIR / "samples").is_dir() else Path.cwd() / "samples"
+WEB_DIR = BASE_DIR / "web" if (BASE_DIR / "web").is_dir() else Path.cwd() / "web"
+OUTPUT_DIR = Path.cwd() / "output"
 SAFE_CASE_ID = re.compile(r"^[A-Za-z0-9_-]+$")
 
 
@@ -193,6 +194,10 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def start_web(port: int, host: str, open_browser: bool) -> None:
+    if not WEB_DIR.is_dir():
+        print("找不到 web/ 静态资源目录。pip 安装模式请从源码仓库目录运行 Web 界面，"
+              "或使用 --cli / --ask 命令行模式。")
+        raise SystemExit(1)
     server = ThreadingHTTPServer((host, port), Handler)
     url = f"http://127.0.0.1:{port}"
     print("=" * 56)

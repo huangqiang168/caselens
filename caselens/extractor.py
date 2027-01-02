@@ -10,6 +10,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Iterable
 
+from .config import load_rules
+
 
 # ---------- 敏感信息模式（识别后自动脱敏，不写入报告原文） ----------
 ID_CARD_RE = re.compile(r"(?<!\d)(\d{17}[\dXx]|\d{15})(?!\d)")
@@ -221,7 +223,7 @@ def extract_entities(text: str) -> dict:
     for word in RELATIVE_DAY_RE.findall(text):
         dates.append(word)
 
-    topics = [name for name, words in TOPIC_KEYWORDS.items() if any(w in text for w in words)]
+    topics = [name for name, words in load_rules()["topics"].items() if any(w in text for w in words)]
 
     return {
         "persons": _count_items(persons),
