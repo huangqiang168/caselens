@@ -35,8 +35,8 @@ jobs:
           python -c "import json, subprocess, sys;
           m = {'jsonrpc':'2.0','id':1,'method':'tools/list'};
           p = subprocess.run([sys.executable,'mcp_server.py'],
-          input=json.dumps(m)+'\n', capture_output=True, text=True, check=True);
-          d = json.loads(p.stdout.strip());
+          input=(json.dumps(m)+'\n').encode('utf-8'), capture_output=True, check=True);
+          d = json.loads(p.stdout.decode('utf-8').strip());
           print('MCP tools:', len(d['result']['tools']))"
 
   package:
