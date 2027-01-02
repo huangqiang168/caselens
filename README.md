@@ -58,7 +58,7 @@ cd caselens
 python app.py
 ```
 
-需要命令行调用时可 `pip install .`（核心依旧零依赖），获得 `caselens` 与 `caselens-mcp` 两个命令；Web 界面仍建议从源码目录运行 `python app.py` 或双击 `start.bat`。
+需要命令行调用时可 `pip install .`（核心依旧零依赖），获得 `caselens` 与 `caselens-mcp` 两个命令；若提示「找不到命令」，把 Python 的 `Scripts` 目录加入系统 PATH，或直接用 `python app.py`。Web 界面仍建议从源码目录运行 `python app.py` 或双击 `start.bat`。
 
 命令行模式（批量生成报告到 `output/`）：
 
